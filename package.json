@@ -1,0 +1,23 @@
+{
+  "name": "competitor-price-monitor",
+  "version": "0.1.0",
+  "description": "POC - Competitor Price Monitor for e-commerce",
+  "main": "scrape.js",
+  "scripts": {
+    "start": "node scrape.js",
+    "build": "node scrape.js > public/data/prices.json",
+    "dev": "node -e 'require(\"child_process\").spawn(\"node\", [\"scrape.js\"], {stdio: \"inherit\"}).on(\"exit\", () => require(\"child_process\").spawn(\"npx\", [\"http-server\", \"public\"], {stdio: \"inherit\"})'"
+  },
+  "keywords": [
+    "price-monitor",
+    "scraper",
+    "ecommerce",
+    "competitor-tracking"
+  ],
+  "author": "Anchovy Labs",
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.48.0",
+    "express": "^4.18.2"
+  }
+}

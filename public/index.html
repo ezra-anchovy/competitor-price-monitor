@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Competitor Price Monitor - POC</title>
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid rgba(201, 169, 98, 0.3);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #c9a962;
+        }
+
+        header p {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(201, 169, 98, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            font-size: 0.875rem;
+            color: #888;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .price-table {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .price-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .price-table thead {
+            background: rgba(201, 169, 98, 0.2);
+        }
+
+        .price-table th {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #c9a962;
+        }
+
+        .price-table tbody tr {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.2s ease;
+        }
+
+        .price-table tbody tr:hover {
+            background: rgba(201, 169, 98, 0.1);
+        }
+
+        .price-table td {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .price-table .product-name {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .price-table .product-url {
+            color: #888;
+            font-size: 0.875rem;
+        }
+
+        .price-table .current-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .price-table .price-change {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .price-change.down {
+            color: #4ade80;
+        }
+
+        .price-change.up {
+            color: #f87171;
+        }
+
+        .price-change.neutral {
+            color: #888;
+        }
+
+        .last-updated {
+            text-align: center;
+            margin-top: 2rem;
+            color: #666;
+            font-size: 0.875rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 4rem;
+            color: #888;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(201, 169, 98, 0.3);
+            border-top-color: #c9a962;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+
+            .price-table th,
+            .price-table td {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 Competitor Price Monitor</h1>
+            <p>Real-time price tracking and change detection</p>
+        </header>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Loading price data...</p>
+        </div>
+
+        <div id="content" style="display: none;">
+            <div class="stats">
+                <div class="stat-card">
+                    <h3>Competitors Tracked</h3>
+                    <div class="value" id="stat-tracked">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Price Drops</h3>
+                    <div class="value" id="stat-drops" style="color: #4ade80;">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Price Rises</h3>
+                    <div class="value" id="stat-rises" style="color: #f87171;">-</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Last Updated</h3>
+                    <div class="value" id="stat-updated" style="font-size: 1rem;">-</div>
+                </div>
+            </div>
+
+            <div class="price-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Current Price</th>
+                            <th>Previous Price</th>
+                            <th>Change</th>
+                        </tr>
+                    </thead>
+                    <tbody id="price-body">
+                        <!-- Data will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="last-updated">
+                <p id="last-updated-text">Last scan: --</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            try {
+                const response = await fetch('data/prices.json');
+                const data = await response.json();
+                displayData(data);
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('loading').innerHTML = '<p style="color: #f87171;">Error loading price data</p>';
+            }
+        }
+
+        function displayData(data) {
+            const competitors = data.competitors || [];
+            const lastUpdated = data.lastUpdated;
+
+            // Update stats
+            document.getElementById('stat-tracked').textContent = competitors.length;
+            document.getElementById('stat-drops').textContent = competitors.filter(c => c.change < 0).length;
+            document.getElementById('stat-rises').textContent = competitors.filter(c => c.change > 0).length;
+            document.getElementById('stat-updated').textContent = new Date(lastUpdated).toLocaleString();
+
+            // Populate table
+            const tbody = document.getElementById('price-body');
+            tbody.innerHTML = '';
+
+            competitors.forEach(competitor => {
+                const row = document.createElement('tr');
+
+                const priceChangeClass = competitor.change < 0 ? 'down' :
+                                       competitor.change > 0 ? 'up' : 'neutral';
+                const priceChangeIcon = competitor.change < 0 ? '↓' :
+                                       competitor.change > 0 ? '↑' : '→';
+                const priceChangeText = competitor.change !== null ?
+                    `${priceChangeIcon} $${Math.abs(competitor.change).toFixed(2)} (${competitor.changePercent}%)` : 'New';
+
+                row.innerHTML = `
+                    <td>
+                        <div class="product-name">${competitor.name}</div>
+                        <a href="${competitor.url}" target="_blank" class="product-url">${competitor.url}</a>
+                    </td>
+                    <td class="current-price">$${competitor.price.toFixed(2)}</td>
+                    <td>${competitor.previousPrice ? `$${competitor.previousPrice.toFixed(2)}` : '-'}</td>
+                    <td class="price-change ${priceChangeClass}">${priceChangeText}</td>
+                `;
+
+                tbody.appendChild(row);
+            });
+
+            // Hide loading, show content
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+        }
+
+        // Load data on page load
+        loadData();
+    </script>
+</body>
+</html>
